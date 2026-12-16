@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClearLoan — Transparent Loan Comparison & Repayment Planner</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    input[type="range"] {
+      accent-color: #0d9488;
+    }
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background-color: #ffffff;
+      }
+      .print-shadow-none {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-teal-100 selection:text-teal-900 flex flex-col min-h-screen">
+
+  <!-- Top Navigation -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-teal-500 flex items-center justify-center font-extrabold text-slate-950 text-lg shadow-md">
+          CL
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight">ClearLoan</h1>
+          <p class="text-xs text-slate-400">Transparent Loan Comparison & Repayment Planner</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3 no-print">
+        <div class="flex items-center bg-slate-800 rounded-lg px-2.5 py-1.5 border border-slate-700">
+          <label for="currencySelect" class="text-xs text-slate-400 mr-2 font-medium">Currency:</label>
+          <select id="currencySelect" class="bg-transparent text-sm font-semibold text-white focus:outline-none cursor-pointer">
+            <option value="INR" class="bg-slate-900" selected>₹ INR</option>
+            <option value="USD" class="bg-slate-900">$ USD</option>
+            <option value="EUR" class="bg-slate-900">€ EUR</option>
+            <option value="GBP" class="bg-slate-900">£ GBP</option>
+          </select>
+        </div>
+
+        <button id="exportCsvBtn" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-medium transition flex items-center gap-1.5">
+          <span>Download CSV</span>
+        </button>
+
+        <button onclick="window.print()" class="px-3 py-1.5 rounded-lg bg-teal-500 hover:bg-teal-400 text-slate-950 text-xs sm:text-sm font-semibold transition">
+          Print / Save PDF
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 flex-grow w-full">
+
+    <!-- Best Offer Banner -->
+    <section id="bestOfferBanner" class="bg-gradient-to-r from-teal-900 via-teal-800 to-slate-900 text-white rounded-2xl p-5 sm:p-6 shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-4 print-shadow-none">
+      <div>
+        <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-400/20 text-teal-200 border border-teal-400/30 mb-2">
+          Lowest True Borrowing Cost
+        </span>
+        <h2 id="bestOfferTitle" class="text-xl sm:text-2xl font-bold">Calculating best offer...</h2>
+        <p id="bestOfferSubtitle" class="text-sm text-teal-100/90 mt-1">
+          Compare interest rates, processing charges, and tenures side-by-side to uncover hidden costs.
+        </p>
+      </div>
+      <div class="flex items-center gap-3 no-print">
+        <button id="addOfferBtn" class="px-4 py-2.5 rounded-xl bg-white text-slate-900 hover:bg-slate-100 font-semibold text-sm shadow transition">
+          + Add Loan Offer (Max 3)
+        </button>
+      </div>
+    </section>
+
+    <!-- Section 1: Multi-Offer Side-by-Side Comparison -->
+    <section id="section-comparison">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">1. Side-by-Side Loan Offer Comparison</h3>
+          <p class="text-sm text-slate-500">Edit any term below—monthly EMI, fees, and total cost recalculate immediately.</p>
+        </div>
+      </div>
+
+      <div id="offersGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <!-- Loan offer cards injected dynamically -->
+      </div>
+    </section>
+
+    <!-- Section 2: Prepayment & Early Payoff Simulator -->
+    <section id="section-simulator" class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm print-shadow-none">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-slate-100">
+        <div>
+          <span class="text-xs font-semibold uppercase tracking-wider text-teal-600">Interactive Innovation</span>
+          <h3 class="text-lg font-bold text-slate-900 mt-0.5">2. Prepayment & Early Payoff Simulator</h3>
+          <p class="text-sm text-slate-500">Simulate how extra monthly payments or a one-time lump-sum reduce interest and shorten tenure.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <label for="simLoanSelect" class="text-xs font-semibold text-slate-600">Simulate On:</label>
+          <select id="simLoanSelect" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium bg-slate-50 focus:outline-none focus:ring-2 focus:ring-teal-500">
+            <!-- Options injected dynamically -->
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 pt-6">
+        <!-- Controls -->
+        <div class="lg:col-span-5 space-y-6">
+          <div>
+            <div class="flex justify-between text-sm font-medium mb-1.5">
+              <label for="extraMonthlyRange" class="text-slate-700">Extra Monthly Payment</label>
+              <span id="extraMonthlyDisplay" class="font-bold text-teal-700">₹0</span>
+            </div>
+            <input id="extraMonthlyRange" type="range" min="0" max="50000" step="500" value="2000" class="w-full cursor-pointer" />
+            <div class="flex justify-between text-xs text-slate-400 mt-1">
+              <span>0</span>
+              <span>25,000</span>
+              <span>50,000</span>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-sm font-medium mb-1.5">
+              <label for="lumpSumRange" class="text-slate-700">One-Time Lump-Sum Prepayment</label>
+              <span id="lumpSumDisplay" class="font-bold text-teal-700">₹0</span>
+            </div>
+            <input id="lumpSumRange" type="range" min="0" max="500000" step="5000" value="25000" class="w-full cursor-pointer" />
+            <div class="flex justify-between text-xs text-slate-400 mt-1">
+              <span>0</span>
+              <span>2,50,000</span>
+              <span>5,00,000</span>
+            </div>
+          </div>
+
+          <div>
+            <label for="lumpSumMonth" class="block text-sm font-medium text-slate-700 mb-1.5">
+              Apply Lump-Sum At Month #
+            </label>
+            <input id="lumpSumMonth" type="number" min="1" max="360" value="12" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+
+          <!-- Impact Summary Box -->
+          <div class="grid grid-cols-2 gap-3 pt-2">
+            <div class="bg-teal-50 border border-teal-200 rounded-xl p-4">
+              <p class="text-xs font-medium text-teal-800">Total Interest Saved</p>
+              <p id="simInterestSaved" class="text-lg sm:text-xl font-extrabold text-teal-900 mt-1">₹0</p>
+            </div>
+            <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-4">
+              <p class="text-xs font-medium text-indigo-800">Tenure Reduced By</p>
+              <p id="simMonthsSaved" class="text-lg sm:text-xl font-extrabold text-indigo-900 mt-1">0 Months</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Amortization Chart -->
+        <div class="lg:col-span-7 flex flex-col justify-between">
+          <div class="mb-2">
+            <h4 class="text-sm font-bold text-slate-800">Remaining Principal Balance Over Time</h4>
+            <p class="text-xs text-slate-500">Original repayment curve vs. accelerated prepayment schedule</p>
+          </div>
+          <div class="relative h-64 sm:h-72 w-full">
+            <canvas id="amortizationChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Cost Breakdown Charts & Summary Table -->
+    <section id="section-breakdown" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm print-shadow-none">
+        <h3 class="text-base font-bold text-slate-900">3. True Cost Composition</h3>
+        <p class="text-xs text-slate-500 mb-4">Principal vs. Total Interest vs. Processing Fees across offers</p>
+        <div class="relative h-64 w-full">
+          <canvas id="costComparisonChart"></canvas>
+        </div>
+      </div>
+
+      <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm overflow-x-auto print-shadow-none">
+        <h3 class="text-base font-bold text-slate-900">4. Complete Comparison Matrix</h3>
+        <p class="text-xs text-slate-500 mb-4">Side-by-side financial breakdown including upfront charges</p>
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="border-b border-slate-200 text-slate-500 text-xs uppercase">
+              <th class="py-2.5 pr-3">Metric</th>
+              <th id="thOffer0" class="py-2.5 px-2">Offer 1</th>
+              <th id="thOffer1" class="py-2.5 px-2">Offer 2</th>
+              <th id="thOffer2" class="py-2.5 pl-2">Offer 3</th>
+            </tr>
+          </thead>
+          <tbody id="matrixBody" class="divide-y divide-slate-100 text-slate-800">
+            <!-- Rows injected dynamically -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 4: Methodology & Transparency Disclaimer -->
+    <section id="section-methodology" class="bg-slate-100 border border-slate-200 rounded-2xl p-6 text-xs text-slate-600 space-y-2">
+      <h4 class="font-bold text-slate-800 text-sm">Calculation Assumptions & Transparency Disclaimer</h4>
+      <p>
+        <strong>1. EMI & Interest Formula:</strong> Monthly EMIs are computed using standard reducing-balance compounding:
+        <code class="bg-white px-1.5 py-0.5 rounded border border-slate-200 text-slate-800">EMI = [P × r × (1 + r)^n] / [(1 + r)^n - 1]</code>,
+        where <em>P</em> is principal, <em>r</em> is monthly interest rate (annual rate / 12 / 100), and <em>n</em> is tenure in months.
+      </p>
+      <p>
+        <strong>2. True Borrowing Cost & Prepayments:</strong> True Total Cost equals Principal + Total Cumulative Interest + Upfront Processing Fee. Prepayment simulations assume zero foreclosure or part-payment penalty charges unless manually factored into fees.
+      </p>
+      <p class="text-slate-500 pt-1">
+        <strong>Disclaimer:</strong> ClearLoan is an educational financial planning and comparison tool. All outputs are mathematical estimates based solely on user-entered parameters and do not constitute actual lending offers, credit underwriting, or loan approval guarantees.
+      </p>
+    </section>
+
+  </main>
+
+  <!-- Full-Width Site Footer -->
+  <footer class="bg-slate-900 text-slate-300 border-t border-slate-800 mt-12 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 pb-8 border-b border-slate-800">
+        
+        <!-- Brand & Mission -->
+        <div class="space-y-3">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-teal-500 flex items-center justify-center font-extrabold text-slate-950 text-sm">
+              CL
+            </div>
+            <span class="text-lg font-bold text-white tracking-tight">ClearLoan</span>
+          </div>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            Empowering borrowers to look past headline interest rates, uncover hidden processing fees, and plan debt-free milestones with full mathematical transparency.
+          </p>
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-800/80 border border-slate-700 text-[11px] text-teal-400 font-medium">
+            <span class="w-1.5 h-1.5 rounded-full bg-teal-400"></span>
+            100% Client-Side & Privacy-First
+          </div>
+        </div>
+
+        <!-- Planning Tools Navigation -->
+        <div>
+          <h5 class="text-xs font-bold uppercase tracking-wider text-white mb-3">Planning Tools</h5>
+          <ul class="space-y-2 text-xs text-slate-400">
+            <li><a href="#section-comparison" class="hover:text-teal-400 transition">Multi-Lender Offer Comparison</a></li>
+            <li><a href="#section-simulator" class="hover:text-teal-400 transition">Prepayment & Early Payoff Simulator</a></li>
+            <li><a href="#section-breakdown" class="hover:text-teal-400 transition">True Cost Breakdown Chart</a></li>
+            <li><a href="#section-breakdown" class="hover:text-teal-400 transition">Financial Comparison Matrix</a></li>
+          </ul>
+        </div>
+
+        <!-- Quick Actions & Presets -->
+        <div>
+          <h5 class="text-xs font-bold uppercase tracking-wider text-white mb-3">Quick Loan Presets</h5>
+          <ul class="space-y-2 text-xs text-slate-400">
+            <li>
+              <button onclick="applyPreset('home')" class="hover:text-teal-400 transition text-left">
+                Home Loan Benchmark (8.5% • 20 Yrs)
+              </button>
+            </li>
+            <li>
+              <button onclick="applyPreset('auto')" class="hover:text-teal-400 transition text-left">
+                Auto Loan Comparison (9.1% • 5 Yrs)
+              </button>
+            </li>
+            <li>
+              <button onclick="applyPreset('personal')" class="hover:text-teal-400 transition text-left">
+                Personal Loan Check (11.5% • 3 Yrs)
+              </button>
+            </li>
+            <li>
+              <button onclick="resetDefaults()" class="hover:text-teal-400 transition text-left text-slate-500">
+                Reset to Default Offers
+              </button>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Transparency & Export -->
+        <div>
+          <h5 class="text-xs font-bold uppercase tracking-wider text-white mb-3">Transparency & Reports</h5>
+          <ul class="space-y-2 text-xs text-slate-400">
+            <li><a href="#section-methodology" class="hover:text-teal-400 transition">EMI Reducing-Balance Formula</a></li>
+            <li><a href="#section-methodology" class="hover:text-teal-400 transition">Fee & Prepayment Assumptions</a></li>
+            <li>
+              <button onclick="document.getElementById('exportCsvBtn').click()" class="hover:text-teal-400 transition text-left">
+                Export Comparison to CSV
+              </button>
+            </li>
+            <li>
+              <button onclick="window.print()" class="hover:text-teal-400 transition text-left">
+                Print / Save PDF Summary
+              </button>
+            </li>
+          </ul>
+        </div>
+
+      </div>
+
+      <!-- Bottom Copyright & Privacy Bar -->
+      <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+        <p>&copy; 2026 ClearLoan Financial Planner. Built for transparent borrowing decisions.</p>
+        <p class="text-center sm:text-right">
+          Zero data leaves your browser • Educational estimation tool only
+        </p>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const currencySymbols = {
+      INR: '₹',
+      USD: '$',
+      EUR: '€',
+      GBP: '£'
+    };
+
+    let currentCurrency = 'INR';
+
+    const defaultOffers = [
+      {
+        id: 1,
+        name: 'Bank A (Standard)',
+        principal: 1000000,
+        rate: 9.25,
+        tenureYears: 5,
+        feeType: 'percent',
+        feeValue: 1.0
+      },
+      {
+        id: 2,
+        name: 'Bank B (Low Rate + High Fee)',
+        principal: 1000000,
+        rate: 8.75,
+        tenureYears: 5,
+        feeType: 'percent',
+        feeValue: 2.5
+      },
+      {
+        id: 3,
+        name: 'NBFC C (Zero Fee)',
+        principal: 1000000,
+        rate: 9.65,
+        tenureYears: 5,
+        feeType: 'flat',
+        feeValue: 0
+      }
+    ];
+
+    let offers = JSON.parse(JSON.stringify(defaultOffers));
+
+    let selectedSimOfferIndex = 0;
+    let costChartInstance = null;
+    let amortChartInstance = null;
+
+    function formatMoney(amount) {
+      const symbol = currencySymbols[currentCurrency] || '₹';
+      const locale = currentCurrency === 'INR' ? 'en-IN' : 'en-US';
+      return symbol + Math.round(amount).toLocaleString(locale);
+    }
+
+    function calculateLoan(offer) {
+      const P = Math.max(0, Number(offer.principal) || 0);
+      const annualRate = Math.max(0, Number(offer.rate) || 0);
+      const months = Math.max(1, Math.round((Number(offer.tenureYears) || 1) * 12));
+      const r = annualRate / 12 / 100;
+
+      let emi = 0;
+      if (r === 0) {
+        emi = P / months;
+      } else {
+        const factor = Math.pow(1 + r, months);
+        emi = (P * r * factor) / (factor - 1);
+      }
+
+      const totalPayment = emi * months;
+      const totalInterest = Math.max(0, totalPayment - P);
+      const processingFee =
+        offer.feeType === 'percent'
+          ? P * ((Number(offer.feeValue) || 0) / 100)
+          : Number(offer.feeValue) || 0;
+
+      const trueTotalCost = P + totalInterest + processingFee;
+
+      return {
+        P,
+        annualRate,
+        months,
+        emi,
+        totalInterest,
+        processingFee,
+        trueTotalCost
+      };
+    }
+
+    function simulatePrepayment(offer, extraMonthly, lumpSum, lumpSumMonth) {
+      const base = calculateLoan(offer);
+      const r = base.annualRate / 12 / 100;
+      const maxMonths = base.months;
+
+      // Original schedule
+      let origBal = base.P;
+      const origYearly = [origBal];
+      let origTotalInterest = 0;
+
+      for (let m = 1; m <= maxMonths; m++) {
+        const interest = origBal * r;
+        const principalPaid = Math.min(origBal, base.emi - interest);
+        origTotalInterest += interest;
+        origBal = Math.max(0, origBal - principalPaid);
+        if (m % 12 === 0 || m === maxMonths) {
+          origYearly.push(Math.round(origBal));
+        }
+      }
+
+      // Accelerated schedule
+      let simBal = base.P;
+      const simYearly = [simBal];
+      let simTotalInterest = 0;
+      let actualMonths = 0;
+
+      for (let m = 1; m <= maxMonths; m++) {
+        if (simBal <= 0.01) {
+          if (m % 12 === 0 || m === maxMonths) simYearly.push(0);
+          continue;
+        }
+        actualMonths = m;
+        const interest = simBal * r;
+        simTotalInterest += interest;
+
+        let payment = base.emi + extraMonthly;
+        if (m === lumpSumMonth) {
+          payment += lumpSum;
+        }
+
+        const principalPaid = Math.min(simBal, Math.max(0, payment - interest));
+        simBal = Math.max(0, simBal - principalPaid);
+
+        if (m % 12 === 0 || m === maxMonths) {
+          simYearly.push(Math.round(simBal));
+        }
+      }
+
+      const interestSaved = Math.max(0, origTotalInterest - simTotalInterest);
+      const monthsSaved = Math.max(0, maxMonths - actualMonths);
+
+      return {
+        origYearly,
+        simYearly,
+        interestSaved,
+        monthsSaved
+      };
+    }
+
+    function renderOffers() {
+      const grid = document.getElementById('offersGrid');
+      const results = offers.map(calculateLoan);
+      const minTotalCost = Math.min(...results.map((r) => r.trueTotalCost));
+      const maxTotalCost = Math.max(...results.map((r) => r.trueTotalCost));
+      const bestIndex = results.findIndex((r) => r.trueTotalCost === minTotalCost);
+
+      // Update Top Banner
+      const bestOffer = offers[bestIndex];
+      const savings = maxTotalCost - minTotalCost;
+      document.getElementById('bestOfferTitle').textContent =
+        `${bestOffer.name} — True Cost: ${formatMoney(minTotalCost)}`;
+      document.getElementById('bestOfferSubtitle').textContent =
+        offers.length > 1
+          ? `Saves you ${formatMoney(savings)} compared to the highest-cost offer over the full loan tenure.`
+          : `Add another loan offer to compare true borrowing costs side-by-side.`;
+
+      // Add Offer Button state
+      const addBtn = document.getElementById('addOfferBtn');
+      addBtn.disabled = offers.length >= 3;
+      addBtn.classList.toggle('opacity-50', offers.length >= 3);
+      addBtn.classList.toggle('cursor-not-allowed', offers.length >= 3);
+
+      // Render Cards
+      grid.innerHTML = offers
+        .map((offer, idx) => {
+          const calc = results[idx];
+          const isBest = idx === bestIndex && offers.length > 1;
+          return `
+            <div class="bg-white rounded-2xl border ${
+              isBest ? 'border-teal-500 ring-2 ring-teal-500/20' : 'border-slate-200'
+            } p-5 shadow-sm flex flex-col justify-between print-shadow-none">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-4">
+                  <input
+                    type="text"
+                    value="${offer.name}"
+                    onchange="updateOffer(${idx}, 'name', this.value)"
+                    class="font-bold text-slate-900 text-base bg-transparent border-b border-transparent hover:border-slate-300 focus:border-teal-500 focus:outline-none w-full"
+                  />
+                  ${
+                    isBest
+                      ? `<span class="shrink-0 px-2 py-0.5 text-[11px] font-bold rounded-full bg-teal-100 text-teal-800">BEST VALUE</span>`
+                      : ''
+                  }
+                  ${
+                    offers.length > 1
+                      ? `<button onclick="removeOffer(${idx})" title="Remove Offer" class="no-print text-slate-400 hover:text-rose-600 text-sm font-bold px-1.5">✕</button>`
+                      : ''
+                  }
+                </div>
+
+                <div class="space-y-3 text-sm">
+                  <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">Loan Amount (${currencySymbols[currentCurrency]})</label>
+                    <input
+                      type="number"
+                      min="1000"
+                      step="10000"
+                      value="${offer.principal}"
+                      oninput="updateOffer(${idx}, 'principal', this.value)"
+                      class="w-full rounded-lg border border-slate-300 px-3 py-1.5 font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
+                    />
+                  </div>
+
+                  <div class="grid grid-cols-2 gap-3">
+                    <div>
+                      <label class="block text-xs font-medium text-slate-500 mb-1">Interest Rate (% p.a.)</label>
+                      <input
+                        type="number"
+                        min="0"
+                        max="50"
+                        step="0.05"
+                        value="${offer.rate}"
+                        oninput="updateOffer(${idx}, 'rate', this.value)"
+                        class="w-full rounded-lg border border-slate-300 px-3 py-1.5 font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
+                      />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-medium text-slate-500 mb-1">Tenure (Years)</label>
+                      <input
+                        type="number"
+                        min="1"
+                        max="40"
+                        step="0.5"
+                        value="${offer.tenureYears}"
+                        oninput="updateOffer(${idx}, 'tenureYears', this.value)"
+                        class="w-full rounded-lg border border-slate-300 px-3 py-1.5 font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">Processing Fee</label>
+                    <div class="flex rounded-lg border border-slate-300 overflow-hidden">
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.1"
+                        value="${offer.feeValue}"
+                        oninput="updateOffer(${idx}, 'feeValue', this.value)"
+                        class="w-full px-3 py-1.5 font-semibold text-slate-900 focus:outline-none"
+                      />
+                      <select
+                        onchange="updateOffer(${idx}, 'feeType', this.value)"
+                        class="bg-slate-100 border-l border-slate-300 px-2.5 text-xs font-semibold text-slate-700 focus:outline-none"
+                      >
+                        <option value="percent" ${offer.feeType === 'percent' ? 'selected' : ''}>% of Loan</option>
+                        <option value="flat" ${offer.feeType === 'flat' ? 'selected' : ''}>Flat (${currencySymbols[currentCurrency]})</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Calculated Outputs -->
+              <div class="mt-5 pt-4 border-t border-slate-100 space-y-2">
+                <div class="flex justify-between items-baseline">
+                  <span class="text-xs font-medium text-slate-500">Monthly EMI</span>
+                  <span class="text-lg font-extrabold text-slate-900">${formatMoney(calc.emi)}</span>
+                </div>
+                <div class="flex justify-between text-xs">
+                  <span class="text-slate-500">Total Interest Payable</span>
+                  <span class="font-semibold text-amber-700">${formatMoney(calc.totalInterest)}</span>
+                </div>
+                <div class="flex justify-between text-xs">
+                  <span class="text-slate-500">Upfront Processing Fee</span>
+                  <span class="font-semibold text-slate-700">${formatMoney(calc.processingFee)}</span>
+                </div>
+                <div class="flex justify-between items-center pt-2 border-t border-dashed border-slate-200">
+                  <span class="text-xs font-bold text-slate-800">True Borrowing Cost</span>
+                  <span class="text-base font-extrabold ${isBest ? 'text-teal-700' : 'text-slate-900'}">
+                    ${formatMoney(calc.trueTotalCost)}
+                  </span>
+                </div>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      updateSimSelect();
+      renderMatrix(results);
+      renderCostChart(results);
+      updateSimulation();
+    }
+
+    function updateSimSelect() {
+      const select = document.getElementById('simLoanSelect');
+      if (selectedSimOfferIndex >= offers.length) {
+        selectedSimOfferIndex = 0;
+      }
+      select.innerHTML = offers
+        .map((o, idx) => `<option value="${idx}" ${idx === selectedSimOfferIndex ? 'selected' : ''}>${o.name}</option>`)
+        .join('');
+    }
+
+    function renderMatrix(results) {
+      for (let i = 0; i < 3; i++) {
+        const th = document.getElementById(`thOffer${i}`);
+        th.textContent = offers[i] ? offers[i].name : '—';
+        th.classList.toggle('hidden', !offers[i]);
+      }
+
+      const rows = [
+        { label: 'Principal', fn: (c) => formatMoney(c.P) },
+        { label: 'Interest Rate', fn: (c) => `${c.annualRate}%` },
+        { label: 'Tenure', fn: (c) => `${c.months} mos` },
+        { label: 'Monthly EMI', fn: (c) => formatMoney(c.emi), bold: true },
+        { label: 'Total Interest', fn: (c) => formatMoney(c.totalInterest) },
+        { label: 'Processing Fee', fn: (c) => formatMoney(c.processingFee) },
+        { label: 'True Total Cost', fn: (c) => formatMoney(c.trueTotalCost), highlight: true }
+      ];
+
+      document.getElementById('matrixBody').innerHTML = rows
+        .map((row) => {
+          const cells = offers
+            .map((_, idx) => {
+              const val = row.fn(results[idx]);
+              const cls = row.highlight
+                ? 'font-extrabold text-teal-700'
+                : row.bold
+                ? 'font-bold text-slate-900'
+                : 'text-slate-700';
+              return `<td class="py-2.5 px-2 ${cls}">${val}</td>`;
+            })
+            .join('');
+          return `<tr><td class="py-2.5 pr-3 font-medium text-slate-600">${row.label}</td>${cells}</tr>`;
+        })
+        .join('');
+    }
+
+    function renderCostChart(results) {
+      const ctx = document.getElementById('costComparisonChart').getContext('2d');
+      if (costChartInstance) {
+        costChartInstance.destroy();
+      }
+
+      costChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: offers.map((o) => o.name),
+          datasets: [
+            {
+              label: 'Principal',
+              data: results.map((r) => Math.round(r.P)),
+              backgroundColor: '#0f172a',
+              borderRadius: 4
+            },
+            {
+              label: 'Total Interest',
+              data: results.map((r) => Math.round(r.totalInterest)),
+              backgroundColor: '#0d9488',
+              borderRadius: 4
+            },
+            {
+              label: 'Processing Fee',
+              data: results.map((r) => Math.round(r.processingFee)),
+              backgroundColor: '#f59e0b',
+              borderRadius: 4
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom' },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => `${ctx.dataset.label}: ${formatMoney(ctx.raw)}`
+              }
+            }
+          },
+          scales: {
+            x: { stacked: true, grid: { display: false } },
+            y: {
+              stacked: true,
+              ticks: {
+                callback: (val) => formatMoney(val)
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function updateSimulation() {
+      const extraMonthly = Number(document.getElementById('extraMonthlyRange').value) || 0;
+      const lumpSum = Number(document.getElementById('lumpSumRange').value) || 0;
+      const lumpSumMonth = Math.max(1, Number(document.getElementById('lumpSumMonth').value) || 1);
+
+      document.getElementById('extraMonthlyDisplay').textContent = formatMoney(extraMonthly);
+      document.getElementById('lumpSumDisplay').textContent = formatMoney(lumpSum);
+
+      const activeOffer = offers[selectedSimOfferIndex] || offers[0];
+      const sim = simulatePrepayment(activeOffer, extraMonthly, lumpSum, lumpSumMonth);
+
+      document.getElementById('simInterestSaved').textContent = formatMoney(sim.interestSaved);
+      document.getElementById('simMonthsSaved').textContent =
+        sim.monthsSaved === 1 ? '1 Month' : `${sim.monthsSaved} Months`;
+
+      const labels = sim.origYearly.map((_, idx) => (idx === 0 ? 'Start' : `Yr ${idx}`));
+      const ctx = document.getElementById('amortizationChart').getContext('2d');
+
+      if (amortChartInstance) {
+        amortChartInstance.destroy();
+      }
+
+      amortChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Original Balance',
+              data: sim.origYearly,
+              borderColor: '#94a3b8',
+              backgroundColor: 'rgba(148, 163, 184, 0.1)',
+              borderDash: [5, 5],
+              tension: 0.25,
+              fill: false
+            },
+            {
+              label: 'With Prepayment',
+              data: sim.simYearly,
+              borderColor: '#0d9488',
+              backgroundColor: 'rgba(13, 148, 136, 0.12)',
+              borderWidth: 3,
+              tension: 0.25,
+              fill: true
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom' },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => `${ctx.dataset.label}: ${formatMoney(ctx.raw)}`
+              }
+            }
+          },
+          scales: {
+            x: { grid: { display: false } },
+            y: {
+              ticks: {
+                callback: (val) => formatMoney(val)
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function updateOffer(index, field, value) {
+      if (field === 'name' || field === 'feeType') {
+        offers[index][field] = value;
+      } else {
+        offers[index][field] = parseFloat(value) || 0;
+      }
+      renderOffers();
+    }
+
+    function removeOffer(index) {
+      if (offers.length <= 1) return;
+      offers.splice(index, 1);
+      renderOffers();
+    }
+
+    function applyPreset(type) {
+      if (type === 'home') {
+        offers = [
+          { id: 1, name: 'Public Bank Home', principal: 5000000, rate: 8.5, tenureYears: 20, feeType: 'flat', feeValue: 10000 },
+          { id: 2, name: 'Private Bank Home', principal: 5000000, rate: 8.35, tenureYears: 20, feeType: 'percent', feeValue: 0.5 },
+          { id: 3, name: 'Housing Finance Co.', principal: 5000000, rate: 8.75, tenureYears: 20, feeType: 'flat', feeValue: 0 }
+        ];
+      } else if (type === 'auto') {
+        offers = [
+          { id: 1, name: 'Dealer Finance', principal: 800000, rate: 9.5, tenureYears: 5, feeType: 'percent', feeValue: 1.5 },
+          { id: 2, name: 'Direct Bank Auto', principal: 800000, rate: 8.9, tenureYears: 5, feeType: 'flat', feeValue: 3500 }
+        ];
+      } else if (type === 'personal') {
+        offers = [
+          { id: 1, name: 'Instant App Loan', principal: 300000, rate: 13.5, tenureYears: 3, feeType: 'percent', feeValue: 3.0 },
+          { id: 2, name: 'Salary Account Bank', principal: 300000, rate: 11.25, tenureYears: 3, feeType: 'percent', feeValue: 1.0 }
+        ];
+      }
+      selectedSimOfferIndex = 0;
+      renderOffers();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function resetDefaults() {
+      offers = JSON.parse(JSON.stringify(defaultOffers));
+      selectedSimOfferIndex = 0;
+      renderOffers();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    document.getElementById('addOfferBtn').addEventListener('click', () => {
+      if (offers.length >= 3) return;
+      const nextNum = offers.length + 1;
+      offers.push({
+        id: Date.now(),
+        name: `Lender ${nextNum}`,
+        principal: 1000000,
+        rate: 9.0,
+        tenureYears: 5,
+        feeType: 'percent',
+        feeValue: 1.0
+      });
+      renderOffers();
+    });
+
+    document.getElementById('currencySelect').addEventListener('change', (e) => {
+      currentCurrency = e.target.value;
+      renderOffers();
+    });
+
+    document.getElementById('simLoanSelect').addEventListener('change', (e) => {
+      selectedSimOfferIndex = Number(e.target.value) || 0;
+      updateSimulation();
+    });
+
+    document.getElementById('extraMonthlyRange').addEventListener('input', updateSimulation);
+    document.getElementById('lumpSumRange').addEventListener('input', updateSimulation);
+    document.getElementById('lumpSumMonth').addEventListener('input', updateSimulation);
+
+    document.getElementById('exportCsvBtn').addEventListener('click', () => {
+      const results = offers.map(calculateLoan);
+      const headers = [
+        'Offer Name',
+        `Principal (${currentCurrency})`,
+        'Annual Interest Rate (%)',
+        'Tenure (Months)',
+        `Monthly EMI (${currentCurrency})`,
+        `Total Interest (${currentCurrency})`,
+        `Processing Fee (${currentCurrency})`,
+        `True Borrowing Cost (${currentCurrency})`
+      ];
+
+      const rows = offers.map((o, i) => {
+        const c = results[i];
+        return [
+          `"${o.name.replace(/"/g, '""')}"`,
+          Math.round(c.P),
+          c.annualRate,
+          c.months,
+          Math.round(c.emi),
+          Math.round(c.totalInterest),
+          Math.round(c.processingFee),
+          Math.round(c.trueTotalCost)
+        ].join(',');
+      });
+
+      const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows].join('\n');
+      const encodedUri = encodeURI(csvContent);
+      const link = document.createElement('a');
+      link.setAttribute('href', encodedUri);
+      link.setAttribute('download', 'ClearLoan_Comparison_Report.csv');
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    });
+
+    // Initial render
+    renderOffers();
+  </script>
+</body>
+</html>
